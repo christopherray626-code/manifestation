@@ -22,6 +22,7 @@ import { Animated, Easing, Platform, StyleSheet } from 'react-native';
 import { useTheme } from '@/components/ui';
 import { useReminders } from '@/lib/reminders';
 import { setHapticsEnabled } from '@/lib/haptics';
+import { applyAudioMode } from '@/lib/audio-mode';
 import { StreakCelebration } from '@/components/streak';
 import { NATIVE } from '@/lib/motion';
 import { PlayerProvider } from '@/lib/player';
@@ -70,6 +71,7 @@ function Root({ fontsReady }: { fontsReady: boolean }) {
   }, [ready]);
 
   useEffect(() => setHapticsEnabled(settings.haptics !== false), [settings.haptics]);
+  useEffect(() => applyAudioMode(settings.mixWithOthers !== false), [settings.mixWithOthers]);
 
   // Count this launch once the saved state is in, for affirmations that change each time the app opens.
   useEffect(() => {

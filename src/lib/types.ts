@@ -122,6 +122,8 @@ export type Settings = {
   lastPlayed?: { kind: 'goal' | 'track' | 'mix'; id: string };
   /** The font affirmations are shown in (a loaded font's name). Missing means the theme's own. */
   quoteFont?: string;
+  /** Phones: keep playing alongside other apps (YouTube, games) instead of pausing. Missing means on. */
+  mixWithOthers?: boolean;
   /** Shows the developer tools in Settings. */
   devMode?: boolean;
   /** Developer mode: your own wording for ready-made tracks, by track id. Used in place of the built-in lines. */

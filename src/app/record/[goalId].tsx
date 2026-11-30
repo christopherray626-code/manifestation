@@ -6,6 +6,7 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
+import { applyAudioMode } from '@/lib/audio-mode';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -65,6 +66,7 @@ export default function RecordScreen() {
       recorder.record();
     } catch {
       await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+      applyAudioMode();
       setError('Couldn’t start recording. Close other apps that use the microphone and try again.');
     }
   }
@@ -78,6 +80,7 @@ export default function RecordScreen() {
     } finally {
       // Switch recording mode off again, or iPhones play everything through the earpiece.
       await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+      applyAudioMode();
     }
   }
 

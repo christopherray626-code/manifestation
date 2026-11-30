@@ -71,6 +71,17 @@ export default function YouScreen() {
         </ChipRow>
       </Section>
 
+      <Section label="Other apps">
+        <ChipRow>
+          <Chip
+            label="Keep playing with them"
+            selected={settings.mixWithOthers !== false}
+            onPress={() => updateSettings({ mixWithOthers: true })}
+          />
+          <Chip label="Pause for them" selected={settings.mixWithOthers === false} onPress={() => updateSettings({ mixWithOthers: false })} />
+        </ChipRow>
+      </Section>
+
       <Section
         label="Move your data"
         info="Moves your manifestations, mixes, journal and settings between the website and the phone app. Photos and recordings of your own voice stay on the device they were made on.">

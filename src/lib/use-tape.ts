@@ -1,4 +1,6 @@
-import { setAudioModeAsync, useAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { useAudioPlayer, type AudioPlayer } from 'expo-audio';
+
+import { applyAudioMode } from '@/lib/audio-mode';
 import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -250,7 +252,7 @@ export function useTape({
     mode === 'spoken' ? affirmations.length > 0 : affirmations.some((a) => audioFor(a, voice)) || (voice !== 'my-voice' && naturalVoices);
 
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => {});
+    applyAudioMode();
     Speech.getAvailableVoicesAsync()
       .then((voices) => {
         voiceIds.current = { 'calm-female': pickVoice(voices, 'calm-female'), 'deep-male': pickVoice(voices, 'deep-male') };
