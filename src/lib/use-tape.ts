@@ -70,6 +70,9 @@ export const SUBLIMINAL_LEVELS = [
 
 /** Overlapping voice tracks in a subliminal, each starting at a different affirmation. */
 const SUBLIMINAL_LAYERS = 3;
+// Subliminal voices quiet for this long, while the tape plays, are started again (see voiceSeen).
+const VOICE_SILENT_MS = 12000;
+
 // How far ahead of the player's reported time the words on screen move to the next line.
 const LYRIC_LEAD_SEC = 0.2;
 
@@ -245,6 +248,14 @@ export function useTape({
   const voiceIds = useRef<{ 'calm-female'?: string; 'deep-male'?: string }>({});
   const latest = useRef({ affirmations, voice, prefs, mode, growing, title });
   latest.current = { affirmations, voice, prefs, mode, growing, title };
+  /*
+   * Voice watchdog (subliminals): when a voice player last reported playing, and in which run. If the
+   * voices have played in this run and then go quiet for a while (a chunk hand-over that never came, a
+   * player Android stopped on its own) while the tape is still on, they're started again from the line
+   * they were on. Only once per 20 seconds, and never during the timer's fade-out.
+   */
+  const voiceSeen = useRef({ at: 0, run: -1, kicked: 0 });
+  const voiceCheck = useRef(() => {});
   const remote = useRef({ play: () => {}, pause: () => {} });
 
   /** Subliminals need real audio files: live phone speech can't be mixed quietly enough. */
@@ -264,6 +275,7 @@ export function useTape({
     const subs: { remove: () => void }[] = [layer0, layer1, layer2].map((player, k) =>
       player.addListener('playbackStatusUpdate', (status) => {
         pulse();
+        if (status.playing) voiceSeen.current = { ...voiceSeen.current, at: Date.now(), run: run.current };
         const done = onDone.current[k];
         if (status.didJustFinish && done) {
           onDone.current[k] = null;
@@ -275,6 +287,7 @@ export function useTape({
     subs.push(
       track.addListener('playbackStatusUpdate', (status) => {
         pulse();
+        if (status.playing) voiceSeen.current = { ...voiceSeen.current, at: Date.now(), run: run.current };
         if (status.didJustFinish) trackEnded.current?.();
         const t = stitched.current;
         if (!t || !status.playing) return;
@@ -308,7 +321,10 @@ export function useTape({
     const sub = keeper.addListener('playbackStatusUpdate', (status) => {
       pulse();
       // The keeper reports twice a second even with the app closed: a chance to restart a stopped tone.
-      if (status.playing) toneCheck.current();
+      if (status.playing) {
+        toneCheck.current();
+        voiceCheck.current();
+      }
       const k = keep.current;
       // Just after we start or stop it ourselves, its reports can still be on their way.
       const now = Date.now();
@@ -755,6 +771,26 @@ export function useTape({
   }
   const pause = () => stop(false);
   remote.current = { play: onRemotePlay ?? play, pause };
+
+  /** The voice watchdog's check (see voiceSeen). Safe to call often. */
+  function checkVoices() {
+    const v = voiceSeen.current;
+    const now = Date.now();
+    if (!playing || latest.current.mode !== 'subliminal' || fade.current) return;
+    if (v.run !== run.current || now - v.at < VOICE_SILENT_MS || now - v.kicked < 20000) return;
+    voiceSeen.current = { ...v, kicked: now };
+    stopVoices();
+    startVoices(index);
+  }
+  useEffect(() => {
+    voiceCheck.current = checkVoices;
+  });
+  // The web has no keeper ticking, and its timers keep running: check every few seconds there.
+  useEffect(() => {
+    if (!isWeb || !playing) return;
+    const every = setInterval(() => voiceCheck.current(), 3000);
+    return () => clearInterval(every);
+  }, [playing]);
 
   function skip(by: number) {
     const count = affirmations.length;
