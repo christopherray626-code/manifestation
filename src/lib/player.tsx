@@ -123,7 +123,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const voice: Voice = track ? (prefs.voice ?? DEFAULT_VOICE) : (goal?.voice ?? DEFAULT_VOICE);
   // While the rest of the voice is still being made, the tape plays only the lines that are ready, and
   // more join as they're made (each one re-renders, since making.done changes).
-  const list = making ? fullList.filter((a) => audioFor(a, voice)) : fullList;
+  const ready = making ? fullList.filter((a) => audioFor(a, voice)) : fullList;
+  // Each affirmation plays `repeat` times in a row (the tape is the lines repeated; the screen counts each once).
+  const repeat = Math.min(Math.max(Math.round(prefs.repeat ?? 3), 1), 3);
+  const list = useMemo(() => (repeat > 1 ? ready.flatMap((a) => Array.from({ length: repeat }, () => a)) : ready), [ready, repeat]);
   const title = track?.title ?? goal?.title ?? '';
   const tape = useTape({ affirmations: list, voice, prefs, growing: !!making, title, onRemotePlay: () => void start() });
 

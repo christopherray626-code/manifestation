@@ -52,6 +52,8 @@ export type PlayerPrefs = {
   speed?: number;
   /** Spoken tapes: how many voices read at once (1 to 3). Missing means 1. */
   layers?: number;
+  /** How many times each affirmation plays before the next (1 to 3). Missing means 3. */
+  repeat?: number;
   /** Subliminals: how many copies of the tape overlap (3 to 20). Missing means 3. */
   subLayers?: number;
   /** The voice last picked (never 'my-voice'): ready-made tracks and mixes play in it, and new manifestations

@@ -34,8 +34,12 @@ export default function PlayerScreen() {
 
   const recorded = goal ? goal.affirmations.filter((a) => a.recording).length : 0;
   const current = list[tape.index];
-  const before = list.length > 1 ? list[(tape.index - 1 + list.length) % list.length] : undefined;
-  const after = list.length > 1 ? list[(tape.index + 1) % list.length] : undefined;
+  // Each line can repeat (Repeat each): the lines shown either side are the neighbouring different ones.
+  const repeat = Math.min(Math.max(Math.round(prefs.repeat ?? 3), 1), 3);
+  const lines = repeat > 1 ? list.filter((_, i) => i % repeat === 0) : list;
+  const at = Math.floor(tape.index / repeat);
+  const before = lines.length > 1 ? lines[(at - 1 + lines.length) % lines.length] : undefined;
+  const after = lines.length > 1 ? lines[(at + 1) % lines.length] : undefined;
   const title = track ? track.title : goal ? goal.title : '';
   const icon: IconName = track ? track.icon : goal ? categoryIcon(goal.category) : 'sparkles-outline';
   const tone = mix ? undefined : track ? track.id : goal && goal.category !== 'other' ? goal.category : undefined;
@@ -71,7 +75,7 @@ export default function PlayerScreen() {
         style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
       />
       <Aura colors={colors} playing={moving} />
-      {subliminal && <Whispers lines={list.map((a) => a.text)} playing={moving} />}
+      {subliminal && <Whispers lines={lines.map((a) => a.text)} playing={moving} />}
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
         <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 10, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
           {/* What's playing: its card, its name, and a way out. */}
@@ -109,7 +113,7 @@ export default function PlayerScreen() {
                     {tape.playing ? 'Sinking in…' : 'Ready to sink in'}
                   </Txt>
                   <Txt variant="muted" style={{ textAlign: 'center', color: t.colors.text, opacity: 0.75 }}>
-                    {`${list.length} affirmations, just below the sound`}
+                    {`${lines.length} affirmations, just below the sound`}
                   </Txt>
                 </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
@@ -157,7 +161,7 @@ export default function PlayerScreen() {
           </View>
 
           {/* Where you are in the tape: one segment per line. */}
-          {!subliminal && list.length > 1 && <Segments count={list.length} at={tape.index} />}
+          {!subliminal && lines.length > 1 && <Segments count={lines.length} at={at} />}
           <Txt variant="muted" style={{ textAlign: 'center', fontSize: 12, marginTop: 8, minHeight: 16, color: t.colors.text, opacity: 0.8 }}>
             {[
               session.seconds ? `${session.clock} · ${session.heard} affirmation${session.heard === 1 ? '' : 's'} heard` : '',
@@ -260,6 +264,21 @@ export default function PlayerScreen() {
           <ChipRow>
             {SPEEDS.map((v) => (
               <Chip key={v} label={`${v}×`} selected={(prefs.speed ?? 1) === v} onPress={() => setPrefs({ speed: v })} />
+            ))}
+          </ChipRow>
+        </PanelCard>
+        <PanelCard label="Repeat each" info="How many times each affirmation plays before moving on to the next.">
+          <ChipRow>
+            {[1, 2, 3].map((n) => (
+              <Chip
+                key={n}
+                label={n === 1 ? 'Once' : `${n}×`}
+                selected={(prefs.repeat ?? 3) === n}
+                onPress={() => {
+                  setPrefs({ repeat: n });
+                  tape.restart();
+                }}
+              />
             ))}
           </ChipRow>
         </PanelCard>
