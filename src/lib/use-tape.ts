@@ -641,6 +641,21 @@ export function useTape({
       return now.affirmations.filter((a) => audioFor(a, now.voice)).length !== files.length;
     };
 
+    /*
+     * A long subliminal (more lines than one piece holds) in layers: each layer reads its own part of the
+     * whole tape, a fraction of the way round from the others, so at any moment you hear that many
+     * different affirmations and every layer still works through all of them. (Copies of the same piece
+     * made you hear its few lines over and over before the next piece came.)
+     */
+    const spread = m === 'subliminal' && layers > 1 && ordered.length > size;
+    const chunkStart: number[] = [];
+    chunks.reduce((at, ch, c) => ((chunkStart[c] = at), at + ch.length), 0);
+    const layerLines = (c: number) =>
+      Array.from({ length: layers - 1 }, (_, j) => {
+        const from = chunkStart[c] + Math.round(((j + 1) * ordered.length) / layers);
+        return chunks[c].map((_, i) => uris[ordered[(from + i) % ordered.length]]!);
+      });
+
     const build = (c: number) =>
       stitch(
         chunks[c].map((i) => uris[i]!),
@@ -649,6 +664,7 @@ export function useTape({
         layers,
         m === 'spoken',
         () => thisRun !== run.current,
+        spread ? layerLines(c) : undefined,
       ).then((t) => (t ? { ...t, order: t.order.map((p) => chunks[c][p]) } : null));
 
     const playChunk = (c: number, ready: Promise<Stitched | null>, wait: Promise<void> = Promise.resolve()) => {

@@ -124,8 +124,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // While the rest of the voice is still being made, the tape plays only the lines that are ready, and
   // more join as they're made (each one re-renders, since making.done changes).
   const ready = making ? fullList.filter((a) => audioFor(a, voice)) : fullList;
-  // Each affirmation plays `repeat` times in a row (the tape is the lines repeated; the screen counts each once).
-  const repeat = Math.min(Math.max(Math.round(prefs.repeat ?? 3), 1), 3);
+  // Subliminals: each affirmation plays `repeat` times in a row (the tape is the lines repeated; the screen
+  // counts each once). Spoken tapes say each line once.
+  const repeat = prefs.mode === 'subliminal' ? Math.min(Math.max(Math.round(prefs.repeat ?? 3), 1), 3) : 1;
   const list = useMemo(() => (repeat > 1 ? ready.flatMap((a) => Array.from({ length: repeat }, () => a)) : ready), [ready, repeat]);
   const title = track?.title ?? goal?.title ?? '';
   const tape = useTape({ affirmations: list, voice, prefs, growing: !!making, title, onRemotePlay: () => void start() });

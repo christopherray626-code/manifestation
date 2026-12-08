@@ -93,6 +93,12 @@ export async function stitch(
   voiced = false,
   /** Checked as the mixing goes: true gives up (something newer was asked for meanwhile). */
   cancelled?: () => boolean,
+  /**
+   * Subliminals from a long tape: the lines each extra layer reads (layer 1 on), so every layer works
+   * through a different part of the tape instead of all of them repeating the same few lines. Without
+   * it, the layers are copies of `uris`, each starting a fraction of the way through.
+   */
+  layerUris?: string[][],
 ): Promise<Stitched | null> {
   const rotated = uris.map((_, i) => (i + from) % uris.length);
   const decoded = await Promise.all(rotated.map((i) => clip(uris[i])));
@@ -114,6 +120,27 @@ export async function stitch(
     if (!data) continue;
     seq.set(data, at);
     at += data.length + gap;
+  }
+
+  // Each extra layer's own run of lines, joined the same way (when the caller gave them).
+  let own: Float32Array[] | null = null;
+  if (layerUris && layers > 1 && !voiced) {
+    own = [seq];
+    for (const list of layerUris.slice(0, layers - 1)) {
+      const clipsHere = await Promise.all(list.map((u) => clip(u)));
+      const n = clipsHere.reduce((sum, d) => sum + (d ? d.length + gap : 0), 0);
+      const layerSeq = new Float32Array(Math.max(n, 1));
+      let p = 0;
+      for (const d of clipsHere) {
+        if (!d) continue;
+        layerSeq.set(d, p);
+        p += d.length + gap;
+      }
+      own.push(layerSeq);
+    }
+    // Each layer comes in a little after the one before, so they don't all start a line together, and
+    // the piece is as long as its longest layer (nothing is cut off).
+    length = Math.max(...own.map((x, k) => Math.ceil(x.length / (k ? subliminalVoicings(layers)[k].rate : 1)) + stagger(k)));
   }
 
   if (layers > 1) {
@@ -138,16 +165,19 @@ export async function stitch(
     for (const [k, v] of used.entries()) {
       const l = v.gain * level * Math.cos(((v.pan + 1) * Math.PI) / 4) * Math.SQRT2;
       const r = v.gain * level * Math.sin(((v.pan + 1) * Math.PI) / 4) * Math.SQRT2;
-      const n = Math.floor(length / v.rate);
+      // The layer's own lines (long subliminal tapes), else a copy of the tape starting part way in.
+      const src = own ? (own[k] ?? seq) : seq;
+      const srcLength = src.length;
+      const n = Math.floor(srcLength / v.rate);
       const rate = v.rate;
-      let o = Math.floor((length * k) / layers) % length;
+      let o = own ? stagger(k) : Math.floor((length * k) / layers) % length;
       for (let from = 0; from < n; from += BURST_SAMPLES) {
         await breathe();
         if (cancelled?.()) return null;
         const to = Math.min(n, from + BURST_SAMPLES);
         if (rate === 1) {
           for (let j = from; j < to; j++) {
-            const s = seq[j];
+            const s = src[j];
             left[o] += s * l;
             right[o] += s * r;
             if (++o === length) o = 0;
@@ -157,8 +187,8 @@ export async function stitch(
             // Reading faster raises the pitch, slower lowers it.
             const x = j * rate;
             const i = x | 0;
-            const a = seq[i];
-            const s = i + 1 < length ? a + (seq[i + 1] - a) * (x - i) : a;
+            const a = src[i];
+            const s = i + 1 < srcLength ? a + (src[i + 1] - a) * (x - i) : a;
             left[o] += s * l;
             right[o] += s * r;
             if (++o === length) o = 0;
@@ -184,6 +214,11 @@ export async function stitch(
  * 8% up or down), its own level, and its own place between the ears, so a stack sounds like a soft crowd
  * instead of one smeared voice. The first layer stays at normal pitch, full level and centred.
  */
+/** How far into a piece (in samples) layer `k` starts, when each layer reads its own lines. */
+function stagger(k: number) {
+  return Math.round(k * 0.37 * RATE);
+}
+
 function subliminalVoicings(layers: number) {
   return Array.from({ length: layers }, (_, k) => {
     if (k === 0) return { rate: 1, gain: 1, pan: 0 };

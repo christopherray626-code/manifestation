@@ -35,7 +35,7 @@ export default function PlayerScreen() {
   const recorded = goal ? goal.affirmations.filter((a) => a.recording).length : 0;
   const current = list[tape.index];
   // Each line can repeat (Repeat each): the lines shown either side are the neighbouring different ones.
-  const repeat = Math.min(Math.max(Math.round(prefs.repeat ?? 3), 1), 3);
+  const repeat = prefs.mode === 'subliminal' ? Math.min(Math.max(Math.round(prefs.repeat ?? 3), 1), 3) : 1;
   const lines = repeat > 1 ? list.filter((_, i) => i % repeat === 0) : list;
   const at = Math.floor(tape.index / repeat);
   const before = lines.length > 1 ? lines[(at - 1 + lines.length) % lines.length] : undefined;
@@ -267,21 +267,23 @@ export default function PlayerScreen() {
             ))}
           </ChipRow>
         </PanelCard>
-        <PanelCard label="Repeat each" info="How many times each affirmation plays before moving on to the next.">
-          <ChipRow>
-            {[1, 2, 3].map((n) => (
-              <Chip
-                key={n}
-                label={n === 1 ? 'Once' : `${n}×`}
-                selected={(prefs.repeat ?? 3) === n}
-                onPress={() => {
-                  setPrefs({ repeat: n });
-                  tape.restart();
-                }}
-              />
-            ))}
-          </ChipRow>
-        </PanelCard>
+        {subliminal && (
+          <PanelCard label="Repeat each" info="How many times each affirmation plays before moving on to the next, in every layer.">
+            <ChipRow>
+              {[1, 2, 3].map((n) => (
+                <Chip
+                  key={n}
+                  label={n === 1 ? 'Once' : `${n}×`}
+                  selected={(prefs.repeat ?? 3) === n}
+                  onPress={() => {
+                    setPrefs({ repeat: n });
+                    tape.restart();
+                  }}
+                />
+              ))}
+            </ChipRow>
+          </PanelCard>
+        )}
         {subliminal && (
           <PanelCard
             label="Layers"
