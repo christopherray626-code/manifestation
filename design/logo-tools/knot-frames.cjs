@@ -4,10 +4,10 @@ const fs = require('fs');
   const S = process.argv[2], out = process.argv[3], N = +process.argv[4];
   const svg = fs.readFileSync(S + '/knot/png.svg', 'utf8').replace('<svg ', '<svg width="300" height="300" ');
   const css = `.k{stroke-dasharray:1;stroke-dashoffset:1;animation:d .8s cubic-bezier(.65,0,.35,1) forwards}
-    .k0{animation-delay:.05s}.k1{animation-delay:.25s}.k2{animation-delay:.45s}.k3{animation-delay:.65s}@keyframes d{to{stroke-dashoffset:0}}`;
+    .k0{animation-delay:.05s}.k1{animation-delay:.3s}.k2{animation-delay:.55s}@keyframes d{to{stroke-dashoffset:0}}`;
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 300, height: 300 } });
   await p.setContent(`<html><head><style>body{margin:0;background:transparent}${css}</style></head><body>${svg}</body></html>`);
-  const total = 1450;
+  const total = 1350;
   for (let i = 0; i < N; i++) {
     const t = Math.round((total * (i + 1)) / N);
     await p.evaluate((t) => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = t; }), t);

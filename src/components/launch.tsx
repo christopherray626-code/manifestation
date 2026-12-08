@@ -4,13 +4,12 @@ import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 
 import { useTheme } from '@/components/ui';
 
 /*
- * The launch animation in the phone app: a glow swells, the triquetra knot from the logo draws itself in
- * loop by loop (then the ring), a ring ripples out, a shine passes over it, then it all lifts away. It
- * sits over the app as it first appears, in the saved theme's colours, and is a short still version for
+ * The launch animation in the phone app: a glow swells, the triquetra knot draws itself in loop by loop,
+ * a shine passes over it, then it all lifts away. It sits over the app as it first appears, in the saved theme's colours, and is a short still version for
  * people who turn on Reduce motion.
  *
  * The phone has no way to animate a drawn line without a new native module, so the draw-in is a flipbook:
- * 30 white frames rendered from the web page's own animation (assets/images/launch-knot/, made by
+ * 60 white frames rendered from the web page's own animation (assets/images/launch-knot/, made by
  * design/logo-tools/knot-frames.cjs), tinted to the theme and stepped through on the native thread.
  */
 
@@ -46,8 +45,38 @@ const FRAMES = [
   require('@/assets/images/launch-knot/f27.png'),
   require('@/assets/images/launch-knot/f28.png'),
   require('@/assets/images/launch-knot/f29.png'),
+  require('@/assets/images/launch-knot/f30.png'),
+  require('@/assets/images/launch-knot/f31.png'),
+  require('@/assets/images/launch-knot/f32.png'),
+  require('@/assets/images/launch-knot/f33.png'),
+  require('@/assets/images/launch-knot/f34.png'),
+  require('@/assets/images/launch-knot/f35.png'),
+  require('@/assets/images/launch-knot/f36.png'),
+  require('@/assets/images/launch-knot/f37.png'),
+  require('@/assets/images/launch-knot/f38.png'),
+  require('@/assets/images/launch-knot/f39.png'),
+  require('@/assets/images/launch-knot/f40.png'),
+  require('@/assets/images/launch-knot/f41.png'),
+  require('@/assets/images/launch-knot/f42.png'),
+  require('@/assets/images/launch-knot/f43.png'),
+  require('@/assets/images/launch-knot/f44.png'),
+  require('@/assets/images/launch-knot/f45.png'),
+  require('@/assets/images/launch-knot/f46.png'),
+  require('@/assets/images/launch-knot/f47.png'),
+  require('@/assets/images/launch-knot/f48.png'),
+  require('@/assets/images/launch-knot/f49.png'),
+  require('@/assets/images/launch-knot/f50.png'),
+  require('@/assets/images/launch-knot/f51.png'),
+  require('@/assets/images/launch-knot/f52.png'),
+  require('@/assets/images/launch-knot/f53.png'),
+  require('@/assets/images/launch-knot/f54.png'),
+  require('@/assets/images/launch-knot/f55.png'),
+  require('@/assets/images/launch-knot/f56.png'),
+  require('@/assets/images/launch-knot/f57.png'),
+  require('@/assets/images/launch-knot/f58.png'),
+  require('@/assets/images/launch-knot/f59.png'),
 ];
-const DRAW_MS = 1450;
+const DRAW_MS = 1350;
 const GLOW = require('@/assets/images/launch-glow.png');
 
 const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
@@ -59,7 +88,6 @@ export function Launch() {
     glow: new Animated.Value(0),
     star: new Animated.Value(0),
     shine: new Animated.Value(0),
-    ring: new Animated.Value(0),
     out: new Animated.Value(0),
   }));
 
@@ -81,7 +109,6 @@ export function Launch() {
           timing(v.glow, 1100),
           // `star` is how far the knot has drawn itself in: steady, like the web page's line drawing.
           timing(v.star, DRAW_MS, Easing.linear, 0),
-          timing(v.ring, 900, EASE_OUT, 1150),
           timing(v.shine, 600, Easing.inOut(Easing.quad), 1400),
           timing(v.out, 550, Easing.bezier(0.4, 0, 0.2, 1), 1950),
         ]).start(() => setDone(true));
@@ -116,20 +143,6 @@ export function Launch() {
           height: 300,
           opacity: v.glow.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 0.6, 0.42] }),
           transform: [{ scale: v.glow.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1.15] }) }],
-        }}
-      />
-
-      {/* A ring ripples out as the star lands. */}
-      <Animated.View
-        style={{
-          position: 'absolute',
-          width: 140,
-          height: 140,
-          borderRadius: 70,
-          borderWidth: 1.5,
-          borderColor: ink,
-          opacity: v.ring.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.6, 0] }),
-          transform: [{ scale: v.ring.interpolate({ inputRange: [0, 1], outputRange: [0.5, 2.6] }) }],
         }}
       />
 
