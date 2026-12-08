@@ -40,8 +40,40 @@ function Glints({ size, seed }: { size: number; seed: number }) {
   );
 }
 
+/**
+ * The symbol in the middle of a card. Your own manifestations (and anything without a topic) show the
+ * first letter of their name, like a monogram, instead of the generic sparkle.
+ */
+function Mark({ icon, title, size, letterSize }: { icon: IconName; title?: string; size: number; letterSize: number }) {
+  const t = useTheme();
+  const letter = title?.trim().match(/[A-Za-z0-9]/)?.[0]?.toUpperCase();
+  if ((icon === 'sparkles-outline' || icon === 'sparkles') && letter) {
+    return (
+      <Text style={{ color: '#fff', fontFamily: t.fonts.display, fontSize: letterSize, lineHeight: letterSize * 1.15, textAlign: 'center' }}>
+        {letter}
+      </Text>
+    );
+  }
+  return <Icon name={icon} size={size} color="#fff" />;
+}
+
 /** The picture for a goal or track: its bright gradient, soft light, and a white icon in a glow. */
-export function Art({ icon, index, size, selected, tone }: { icon: IconName; index: number; size: number; selected?: boolean; tone?: string }) {
+export function Art({
+  icon,
+  index,
+  size,
+  selected,
+  tone,
+  title,
+}: {
+  icon: IconName;
+  index: number;
+  size: number;
+  selected?: boolean;
+  tone?: string;
+  /** Its name, for the monogram in place of the sparkle. */
+  title?: string;
+}) {
   const t = useTheme();
   const colors = paletteFor(tone, index, t);
   return (
@@ -57,7 +89,7 @@ export function Art({ icon, index, size, selected, tone }: { icon: IconName; ind
       <LinearGradient colors={[...colors]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         {size > 60 && <Glints size={size} seed={index} />}
         <View style={{ position: 'absolute', width: size * 0.56, height: size * 0.56, borderRadius: size, backgroundColor: '#fff', opacity: 0.18 }} />
-        <Icon name={icon} size={size * 0.3} color="#fff" />
+        <Mark icon={icon} title={title} size={size * 0.3} letterSize={size * 0.42} />
       </LinearGradient>
     </View>
   );
@@ -132,7 +164,7 @@ export function ShelfCard({
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: height * 0.6, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ position: 'absolute', width: size * 0.62, height: size * 0.62, borderRadius: size, backgroundColor: '#fff', opacity: 0.16 }} />
             <View style={{ position: 'absolute', width: size * 0.42, height: size * 0.42, borderRadius: size, backgroundColor: '#fff', opacity: 0.18 }} />
-            <Icon name={icon} size={size * 0.26} color="#fff" />
+            <Mark icon={icon} title={title} size={size * 0.26} letterSize={size * 0.36} />
           </View>
           <View style={{ flex: 1 }} />
           <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.45)']} style={{ paddingHorizontal: 10, paddingTop: 14, paddingBottom: 10 }}>

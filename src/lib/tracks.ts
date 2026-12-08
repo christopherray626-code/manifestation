@@ -312,7 +312,7 @@ export const TRACKS: Track[] = [
     id: 'luck',
     title: 'Luck',
     about: 'Everything goes your way',
-    icon: 'sparkles-outline',
+    icon: 'dice-outline',
     lines: [
       'You’re so lucky, people joke about it.',
       'Why do things always work out for you?',

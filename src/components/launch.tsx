@@ -4,32 +4,19 @@ import { AccessibilityInfo, Animated, Easing, Image, Platform, StyleSheet, View 
 import { useTheme } from '@/components/ui';
 
 /*
- * The launch animation in the phone app: a glow swells, the star spins in with a bounce and a shine,
- * a ring ripples out, a burst of tiny sparkles flies outwards, three sparks pop, then it all lifts away.
- * It sits over the app as it first appears, in the saved theme's colours, and is a short still version
- * for people who turn on Reduce motion. The star and glow are white images tinted to the theme
- * (assets/images/launch-*.png), the same shapes as the web page's launch (public/index.html).
+ * The launch animation in the phone app: a glow swells, the triquetra knot from the logo turns into
+ * place with a shine, a ring ripples out, then it all lifts away. It sits over the app as it first
+ * appears, in the saved theme's colours, and is a short still version for people who turn on Reduce
+ * motion. The knot and glow are white images tinted to the theme (assets/images/launch-*.png); the web
+ * page draws the same knot loop by loop (public/index.html).
  */
 
-const STAR = require('@/assets/images/launch-star.png');
+const KNOT = require('@/assets/images/launch-knot.png');
 const GLOW = require('@/assets/images/launch-glow.png');
 
 const OVERSHOOT = Easing.bezier(0.34, 1.56, 0.64, 1);
 const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
-const SIZE = 110;
-// Where the three sparks sit around the star (fractions of SIZE), their size and when they pop.
-const SPARKS = [
-  { x: 0.86, y: 0.2, size: 22, delay: 650 },
-  { x: 0.14, y: 0.79, size: 15, delay: 780 },
-  { x: 0.84, y: 0.82, size: 10, delay: 900 },
-];
-// The burst: tiny sparkles flying out in a ring, each at its own angle, distance and size.
-const BURST = Array.from({ length: 12 }, (_, i) => ({
-  angle: (i / 12) * Math.PI * 2 + (i % 2 ? 0.18 : 0),
-  distance: 120 + (i % 3) * 34,
-  size: i % 3 === 0 ? 9 : 6,
-}));
-
+const SIZE = 124;
 export function Launch() {
   const t = useTheme();
   const [done, setDone] = useState(Platform.OS === 'web'); // the web page draws its own
@@ -38,8 +25,6 @@ export function Launch() {
     star: new Animated.Value(0),
     shine: new Animated.Value(0),
     ring: new Animated.Value(0),
-    burst: new Animated.Value(0),
-    sparks: SPARKS.map(() => new Animated.Value(0)),
     out: new Animated.Value(0),
   }));
 
@@ -53,18 +38,16 @@ export function Launch() {
         const timing = (value: Animated.Value, duration: number, easing = EASE_OUT, delay = 0) =>
           Animated.sequence([Animated.delay(delay), Animated.timing(value, { toValue: 1, duration, easing, useNativeDriver: true })]);
         if (still) {
-          [v.glow, v.star, ...v.sparks].forEach((a) => a.setValue(1));
+          [v.glow, v.star].forEach((a) => a.setValue(1));
           Animated.sequence([Animated.delay(600), timing(v.out, 300)]).start(() => setDone(true));
           return;
         }
         Animated.parallel([
           timing(v.glow, 1100),
-          timing(v.star, 850, OVERSHOOT, 120),
-          timing(v.ring, 900, EASE_OUT, 480),
-          timing(v.burst, 950, EASE_OUT, 480),
-          timing(v.shine, 700, Easing.inOut(Easing.quad), 900),
-          ...v.sparks.map((s, i) => timing(s, 450, OVERSHOOT, SPARKS[i].delay)),
-          timing(v.out, 550, Easing.bezier(0.4, 0, 0.2, 1), 1600),
+          timing(v.star, 1000, OVERSHOOT, 120),
+          timing(v.ring, 900, EASE_OUT, 600),
+          timing(v.shine, 700, Easing.inOut(Easing.quad), 950),
+          timing(v.out, 550, Easing.bezier(0.4, 0, 0.2, 1), 1650),
         ]).start(() => setDone(true));
       });
     return () => {
@@ -114,44 +97,21 @@ export function Launch() {
         }}
       />
 
-      {/* Tiny sparkles burst outwards and fade. */}
-      {BURST.map((b, i) => {
-        const travel = v.burst.interpolate({ inputRange: [0, 1], outputRange: [0, b.distance] });
-        return (
-          <Animated.Image
-            key={i}
-            source={STAR}
-            tintColor={ink}
-            style={{
-              position: 'absolute',
-              width: b.size,
-              height: b.size,
-              opacity: v.burst.interpolate({ inputRange: [0, 0.1, 0.7, 1], outputRange: [0, 1, 0.6, 0] }),
-              transform: [
-                { translateX: Animated.multiply(travel, Math.cos(b.angle)) },
-                { translateY: Animated.multiply(travel, Math.sin(b.angle)) },
-                { scale: v.burst.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.2, 1.2, 0.5] }) },
-              ],
-            }}
-          />
-        );
-      })}
-
       <View style={{ width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' }}>
-        {/* The star spins in with a bounce, pulses once with a shine, and swells a touch as it all lifts. */}
+        {/* The knot turns into place with a soft bounce, pulses once with a shine, and swells a touch as it lifts. */}
         <Animated.View
           style={{
             transform: [
               { scale: v.star },
               { scale: v.shine.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.12, 1] }) },
               { scale: v.out.interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] }) },
-              { rotate: v.star.interpolate({ inputRange: [0, 1], outputRange: ['-135deg', '0deg'] }) },
+              { rotate: v.star.interpolate({ inputRange: [0, 1], outputRange: ['-60deg', '0deg'] }) },
             ],
           }}>
-          <Image source={STAR} tintColor={ink} style={{ width: SIZE * 0.92, height: SIZE * 0.92 }} />
-          {/* The shine: a white copy of the star that flashes over it. */}
+          <Image source={KNOT} tintColor={ink} style={{ width: SIZE * 0.92, height: SIZE * 0.92 }} />
+          {/* The shine: a white copy of the knot that flashes over it. */}
           <Animated.Image
-            source={STAR}
+            source={KNOT}
             tintColor="#FFFFFF"
             style={{
               position: 'absolute',
@@ -161,24 +121,6 @@ export function Launch() {
             }}
           />
         </Animated.View>
-        {SPARKS.map((s, i) => (
-          <Animated.Image
-            key={i}
-            source={STAR}
-            tintColor={ink}
-            style={{
-              position: 'absolute',
-              left: s.x * SIZE - s.size / 2,
-              top: s.y * SIZE - s.size / 2,
-              width: s.size,
-              height: s.size,
-              transform: [
-                { scale: v.sparks[i] },
-                { rotate: v.sparks[i].interpolate({ inputRange: [0, 1], outputRange: ['-90deg', '0deg'] }) },
-              ],
-            }}
-          />
-        ))}
       </View>
     </Animated.View>
   );

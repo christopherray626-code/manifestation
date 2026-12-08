@@ -79,7 +79,7 @@ export default function PlayerScreen() {
             <Pressable onPress={close} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close player">
               <Icon name="chevron-down" size={26} color="#fff" />
             </Pressable>
-            <Art icon={icon} index={toneIndex} tone={tone} size={44} />
+            <Art icon={icon} title={title} index={toneIndex} tone={tone} size={44} />
             <View style={{ flex: 1 }}>
               <Txt variant="medium" numberOfLines={1} style={{ color: '#fff' }}>
                 {title}
@@ -101,7 +101,7 @@ export default function PlayerScreen() {
                   <Ripples playing={moving} color={colors[0]} />
                   <Rising playing={moving} />
                   <Breathing playing={moving}>
-                    <Art icon={icon} index={toneIndex} tone={tone} size={170} />
+                    <Art icon={icon} title={title} index={toneIndex} tone={tone} size={170} />
                   </Breathing>
                 </View>
                 <View style={{ alignItems: 'center', gap: 4 }}>

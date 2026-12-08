@@ -66,7 +66,7 @@ export function GoalRow({ goal, index, onPress }: { goal: Goal; index: number; o
   return (
     <Card onPress={onPress}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Art icon={categoryIcon(goal.category)} index={index} tone={goal.category === 'other' ? undefined : goal.category} size={48} />
+        <Art icon={categoryIcon(goal.category)} title={goal.title} index={index} tone={goal.category === 'other' ? undefined : goal.category} size={48} />
         <View style={{ flex: 1, gap: 2 }}>
           <Txt variant={t.goalIcon === 'none' && t.card !== 'line' ? 'medium' : 'title'} numberOfLines={1}>
             {goal.title}
