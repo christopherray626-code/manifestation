@@ -14,6 +14,12 @@ for n, c in enumerate(d['crossings']):
     mask.append(f'<use href="#ks{c["over"]}" stroke="#000" stroke-width="{band+2*gap:.0f}" clip-path="url(#kg{n})"/>')
     tops.append(f'<use class="k k{c["over"]}" href="#ks{c["over"]}" clip-path="url(#kc{n})"/>')
 base = ''.join(f'<use class="k k{i}" href="#ks{i}"/>' for i in range(len(d['strands'])))
-print(f'<svg class="s-knot" viewBox="{vb}" fill="none" stroke="{ink}" stroke-width="{band:.0f}" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">'
-      f'<defs>{"".join(defs)}<mask id="km" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff" stroke="none"/>{"".join(mask)}</mask></defs>'
-      f'<g mask="url(#km)">{base}</g>{"".join(tops)}</svg>')
+# Solid: the loops simply overlap, with no over/under gaps (Chris found the woven cuts looked ragged).
+woven = len(sys.argv) > 3 and sys.argv[3] == 'woven'
+if woven:
+    print(f'<svg class="s-knot" viewBox="{vb}" fill="none" stroke="{ink}" stroke-width="{band:.0f}" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">'
+          f'<defs>{"".join(defs)}<mask id="km" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff" stroke="none"/>{"".join(mask)}</mask></defs>'
+          f'<g mask="url(#km)">{base}</g>{"".join(tops)}</svg>')
+else:
+    paths = ''.join(f'<path class="k k{i}" pathLength="1" d="{p}"/>' for i, p in enumerate(d['strands']))
+    print(f'<svg class="s-knot" viewBox="{vb}" fill="none" stroke="{ink}" stroke-width="{band:.0f}" stroke-linejoin="round" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg">{paths}</svg>')
