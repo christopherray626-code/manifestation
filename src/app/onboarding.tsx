@@ -28,7 +28,6 @@ const INTENTIONS: { id: string; label: string }[] = [
   { id: 'glow-up', label: 'Glow up' },
   { id: 'luck', label: 'Luck' },
   { id: 'calm', label: 'Calm' },
-  { id: 'sleep', label: 'Sleep' },
   { id: 'health', label: 'Health' },
   { id: 'focus', label: 'Focus' },
   { id: 'career', label: 'Career' },
