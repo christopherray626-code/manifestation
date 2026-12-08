@@ -1,20 +1,55 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/components/ui';
 
 /*
- * The launch animation in the phone app: a glow swells, the triquetra knot from the logo turns into
- * place with a shine, a ring ripples out, then it all lifts away. It sits over the app as it first
- * appears, in the saved theme's colours, and is a short still version for people who turn on Reduce
- * motion. The knot and glow are white images tinted to the theme (assets/images/launch-*.png); the web
- * page draws the same knot loop by loop (public/index.html).
+ * The launch animation in the phone app: a glow swells, the triquetra knot from the logo draws itself in
+ * loop by loop (then the ring), a ring ripples out, a shine passes over it, then it all lifts away. It
+ * sits over the app as it first appears, in the saved theme's colours, and is a short still version for
+ * people who turn on Reduce motion.
+ *
+ * The phone has no way to animate a drawn line without a new native module, so the draw-in is a flipbook:
+ * 30 white frames rendered from the web page's own animation (assets/images/launch-knot/, made by
+ * design/logo-tools/knot-frames.cjs), tinted to the theme and stepped through on the native thread.
  */
 
 const KNOT = require('@/assets/images/launch-knot.png');
+const FRAMES = [
+  require('@/assets/images/launch-knot/f00.png'),
+  require('@/assets/images/launch-knot/f01.png'),
+  require('@/assets/images/launch-knot/f02.png'),
+  require('@/assets/images/launch-knot/f03.png'),
+  require('@/assets/images/launch-knot/f04.png'),
+  require('@/assets/images/launch-knot/f05.png'),
+  require('@/assets/images/launch-knot/f06.png'),
+  require('@/assets/images/launch-knot/f07.png'),
+  require('@/assets/images/launch-knot/f08.png'),
+  require('@/assets/images/launch-knot/f09.png'),
+  require('@/assets/images/launch-knot/f10.png'),
+  require('@/assets/images/launch-knot/f11.png'),
+  require('@/assets/images/launch-knot/f12.png'),
+  require('@/assets/images/launch-knot/f13.png'),
+  require('@/assets/images/launch-knot/f14.png'),
+  require('@/assets/images/launch-knot/f15.png'),
+  require('@/assets/images/launch-knot/f16.png'),
+  require('@/assets/images/launch-knot/f17.png'),
+  require('@/assets/images/launch-knot/f18.png'),
+  require('@/assets/images/launch-knot/f19.png'),
+  require('@/assets/images/launch-knot/f20.png'),
+  require('@/assets/images/launch-knot/f21.png'),
+  require('@/assets/images/launch-knot/f22.png'),
+  require('@/assets/images/launch-knot/f23.png'),
+  require('@/assets/images/launch-knot/f24.png'),
+  require('@/assets/images/launch-knot/f25.png'),
+  require('@/assets/images/launch-knot/f26.png'),
+  require('@/assets/images/launch-knot/f27.png'),
+  require('@/assets/images/launch-knot/f28.png'),
+  require('@/assets/images/launch-knot/f29.png'),
+];
+const DRAW_MS = 1450;
 const GLOW = require('@/assets/images/launch-glow.png');
 
-const OVERSHOOT = Easing.bezier(0.34, 1.56, 0.64, 1);
 const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
 const SIZE = 124;
 export function Launch() {
@@ -44,10 +79,11 @@ export function Launch() {
         }
         Animated.parallel([
           timing(v.glow, 1100),
-          timing(v.star, 1000, OVERSHOOT, 120),
-          timing(v.ring, 900, EASE_OUT, 600),
-          timing(v.shine, 700, Easing.inOut(Easing.quad), 950),
-          timing(v.out, 550, Easing.bezier(0.4, 0, 0.2, 1), 1650),
+          // `star` is how far the knot has drawn itself in: steady, like the web page's line drawing.
+          timing(v.star, DRAW_MS, Easing.linear, 0),
+          timing(v.ring, 900, EASE_OUT, 1150),
+          timing(v.shine, 600, Easing.inOut(Easing.quad), 1400),
+          timing(v.out, 550, Easing.bezier(0.4, 0, 0.2, 1), 1950),
         ]).start(() => setDone(true));
       });
     return () => {
@@ -98,26 +134,38 @@ export function Launch() {
       />
 
       <View style={{ width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' }}>
-        {/* The knot turns into place with a soft bounce, pulses once with a shine, and swells a touch as it lifts. */}
-        <Animated.View
-          style={{
-            transform: [
-              { scale: v.star },
-              { scale: v.shine.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.12, 1] }) },
-              { scale: v.out.interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] }) },
-              { rotate: v.star.interpolate({ inputRange: [0, 1], outputRange: ['-60deg', '0deg'] }) },
-            ],
-          }}>
-          <Image source={KNOT} tintColor={ink} style={{ width: SIZE * 0.92, height: SIZE * 0.92 }} />
-          {/* The shine: a white copy of the knot that flashes over it. */}
+        {/* The knot draws itself in, frame by frame (only the current frame shows), then a shine passes
+            over it and it swells a touch as it all lifts away. */}
+        <Animated.View style={{ width: SIZE, height: SIZE, transform: [{ scale: v.out.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] }) }] }}>
+          {FRAMES.map((frame, i) => {
+            const n = FRAMES.length;
+            const last = i === n - 1;
+            return (
+              <Animated.Image
+                key={i}
+                source={frame}
+                tintColor={ink}
+                style={{
+                  position: 'absolute',
+                  width: SIZE,
+                  height: SIZE,
+                  opacity: v.star.interpolate({
+                    inputRange: last ? [(i - 0.01) / n, i / n] : [(i - 0.01) / n, i / n, (i + 0.99) / n, (i + 1) / n],
+                    outputRange: last ? [0, 1] : [0, 1, 1, 0],
+                    extrapolate: 'clamp',
+                  }),
+                }}
+              />
+            );
+          })}
           <Animated.Image
             source={KNOT}
             tintColor="#FFFFFF"
             style={{
               position: 'absolute',
-              width: SIZE * 0.92,
-              height: SIZE * 0.92,
-              opacity: v.shine.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.55, 0] }),
+              width: SIZE,
+              height: SIZE,
+              opacity: v.shine.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.5, 0] }),
             }}
           />
         </Animated.View>
