@@ -85,7 +85,6 @@ const SESSION_BREAK_MS = 30 * 60 * 1000;
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const { goals, settings, updateSettings, updateGoal, mixes, loaded } = useStore();
   const [chosen, setChosen] = useState<Source | undefined>();
-  const [trackVoice, setTrackVoice] = useState<Voice>(DEFAULT_VOICE);
   const [prep, setPrep] = useState<{ done: number; total: number; waiting?: number } | null>(null);
   const [making, setMaking] = useState<{ done: number; total: number; waiting?: number } | null>(null);
   const [voiceError, setVoiceError] = useState('');
@@ -121,7 +120,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const trackList = useMemo(() => mixed?.affirmations ?? (track ? trackAffirmations(track) : []), [mixed, track]);
   const favorites = goal?.affirmations.filter((a) => a.favorite) ?? [];
   const fullList = track ? trackList : prefs.favoritesOnly && favorites.length ? favorites : (goal?.affirmations ?? []);
-  const voice: Voice = track ? trackVoice : (goal?.voice ?? DEFAULT_VOICE);
+  const voice: Voice = track ? (prefs.voice ?? DEFAULT_VOICE) : (goal?.voice ?? DEFAULT_VOICE);
   // While the rest of the voice is still being made, the tape plays only the lines that are ready, and
   // more join as they're made (each one re-renders, since making.done changes).
   const list = making ? fullList.filter((a) => audioFor(a, voice)) : fullList;
@@ -329,7 +328,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     tape.pause();
     stopMaking();
     if (goal) updateGoal(goal.id, (g) => ({ ...g, voice: v }));
-    else setTrackVoice(v);
+    // Remembered for ready-made tracks, mixes and new manifestations (your own voice only fits your own lines).
+    if (v !== 'my-voice') updateSettings({ player: { ...prefs, voice: v } });
   }
 
   function choose(next: Source) {

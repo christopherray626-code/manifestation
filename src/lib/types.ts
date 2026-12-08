@@ -54,6 +54,9 @@ export type PlayerPrefs = {
   layers?: number;
   /** Subliminals: how many copies of the tape overlap (3 to 20). Missing means 3. */
   subLayers?: number;
+  /** The voice last picked (never 'my-voice'): ready-made tracks and mixes play in it, and new manifestations
+   * start in it. Missing means the default voice. */
+  voice?: Voice;
   /** 0-1 levels. */
   voiceVolume: number;
   soundVolume: number;

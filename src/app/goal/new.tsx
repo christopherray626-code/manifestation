@@ -19,7 +19,7 @@ export default function NewGoalScreen() {
   const [details, setDetails] = useState('');
   const [feeling, setFeeling] = useState('');
   const [writeForMe, setWriteForMe] = useState(true);
-  const [voice, setVoice] = useState<Voice>(DEFAULT_VOICE);
+  const [voice, setVoice] = useState<Voice>(settings.player.voice ?? DEFAULT_VOICE);
   const [error, setError] = useState('');
   const [writing, setWriting] = useState(false);
 
