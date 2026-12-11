@@ -62,6 +62,12 @@ export const MODES: Record<TapeMode, { label: string; about: string; voiceVolume
   },
 };
 
+/**
+ * Subliminal voices play this much louder than their setting (Dec 2026: Chris asked to scale them up).
+ * Applied on top of every level, so the slider and saved settings didn't have to change.
+ */
+export const SUBLIMINAL_BOOST = 1.5;
+
 /** Subliminal voice levels. Both sit well below the background. */
 export const SUBLIMINAL_LEVELS = [
   { value: 0.015, label: 'Silent' },
@@ -455,12 +461,15 @@ export function useTape({
    * Moves the sound to new levels straight away, without saving anything: a slider calls this while it's
    * dragged, so the mix follows your finger without re-drawing the app, and saves once on release.
    */
+  /** What a voice level setting plays at: subliminal voices get the boost (the setting itself stays as saved). */
+  const voiceLevel = (v: number) => Math.min(1, v * (latest.current.mode === 'subliminal' ? SUBLIMINAL_BOOST : 1));
+
   function setLevels(l: { voiceVolume?: number; soundVolume?: number; frequencyVolume?: number }, live = false) {
     // Under a finger the steps are already tiny, so they go straight to the sound: one call per move,
     // and only to the players that are in use. Otherwise glide.
     const set = live ? setVolume : glideVolume;
     if (l.voiceVolume !== undefined) {
-      for (const player of live && stitched.current ? [track] : [track, layer0, layer1, layer2]) set(player, l.voiceVolume);
+      for (const player of live && stitched.current ? [track] : [track, layer0, layer1, layer2]) set(player, voiceLevel(l.voiceVolume));
     }
     if (fade.current) return; // the timer's fade-out owns the other levels
     if (l.soundVolume !== undefined) set(background, l.soundVolume);
@@ -530,7 +539,7 @@ export function useTape({
     if (uri) {
       const k = at % 2;
       const players = [layer0, layer1];
-      playFile(k, players[k], uri, p.voiceVolume, next);
+      playFile(k, players[k], uri, voiceLevel(p.voiceVolume), next);
       const after = list[wrap(at + 1, list.length)];
       if (list.length > 1) preload(1 - k, players[1 - k], audioFor(after, v));
       return;
@@ -543,7 +552,7 @@ export function useTape({
       rate: 0.9 * (p.speed ?? 1),
       // Only nudge the pitch when the phone has no male voice to use.
       pitch: kind === 'deep-male' && !id ? 0.9 : 1,
-      volume: p.voiceVolume,
+      volume: voiceLevel(p.voiceVolume),
       onDone: next,
       onError: next,
     });
@@ -558,7 +567,7 @@ export function useTape({
     const at = wrap(i, files.length);
     if (k === 0) setIndex(list.indexOf(files[at]));
     heard.current += 1;
-    playFile(k, [layer0, layer1, layer2][k], audioFor(files[at], v)!, p.voiceVolume, () => {
+    playFile(k, [layer0, layer1, layer2][k], audioFor(files[at], v)!, voiceLevel(p.voiceVolume), () => {
       if (thisRun !== run.current) return;
       gapTimers.current[k] = later(MODES.subliminal.gapMs, () => layerAt(k, at + 1, thisRun));
     });
@@ -593,7 +602,7 @@ export function useTape({
       setIndex(at);
       heard.current += 1;
       afterLead = new Promise<void>((open) => {
-        playFile(0, layer0, uris[at]!, latest.current.prefs.voiceVolume, () => {
+        playFile(0, layer0, uris[at]!, voiceLevel(latest.current.prefs.voiceVolume), () => {
           gapTimers.current[0] = later(MODES[m].gapMs / (latest.current.prefs.speed ?? 1), open);
         });
         // If that file never reports finishing, don't wait on it for ever.
@@ -687,7 +696,7 @@ export function useTape({
         const looping = c === loopAt;
         track.replace({ uri: t.uri });
         track.loop = looping;
-        setVolume(track, latest.current.prefs.voiceVolume);
+        setVolume(track, voiceLevel(latest.current.prefs.voiceVolume));
         track.setPlaybackRate(latest.current.prefs.speed ?? 1, 'high');
         track.play();
         if (old) release(old.uri);
