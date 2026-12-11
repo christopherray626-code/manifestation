@@ -67,6 +67,8 @@ export const MODES: Record<TapeMode, { label: string; about: string; voiceVolume
  * Applied on top of every level, so the slider and saved settings didn't have to change.
  */
 export const SUBLIMINAL_BOOST = 1.5;
+/** And the background sound and frequency play this much quieter in subliminal mode (same request). */
+export const SUBLIMINAL_BED = 0.7;
 
 /** Subliminal voice levels. Both sit well below the background. */
 export const SUBLIMINAL_LEVELS = [
@@ -428,7 +430,7 @@ export function useTape({
     }
     background.replace(SOUNDS[prefs.sound] ?? SOUNDS.pad);
     background.loop = true;
-    setVolume(background, prefs.soundVolume);
+    setVolume(background, bedLevel(prefs.soundVolume));
     if (playing) background.play();
     // Only react to a new sound choice here; volume and play state have their own effects.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -438,13 +440,13 @@ export function useTape({
   useEffect(() => {
     tone.setFrequency(frequency);
     if (frequency === 'none') return;
-    tone.setVolume(frequencyVolume);
+    tone.setVolume(bedLevel(frequencyVolume));
     if (playing) tone.play();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frequency]);
 
   useEffect(() => {
-    if (!fade.current) tone.setVolume(frequencyVolume);
+    if (!fade.current) tone.setVolume(bedLevel(frequencyVolume));
     // tone is a fresh object each render; only the level matters here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frequencyVolume]);
@@ -463,6 +465,8 @@ export function useTape({
    */
   /** What a voice level setting plays at: subliminal voices get the boost (the setting itself stays as saved). */
   const voiceLevel = (v: number) => Math.min(1, v * (latest.current.mode === 'subliminal' ? SUBLIMINAL_BOOST : 1));
+  /** The background and frequency: quieter under a subliminal. */
+  const bedLevel = (v: number) => v * (latest.current.mode === 'subliminal' ? SUBLIMINAL_BED : 1);
 
   function setLevels(l: { voiceVolume?: number; soundVolume?: number; frequencyVolume?: number }, live = false) {
     // Under a finger the steps are already tiny, so they go straight to the sound: one call per move,
@@ -472,8 +476,8 @@ export function useTape({
       for (const player of live && stitched.current ? [track] : [track, layer0, layer1, layer2]) set(player, voiceLevel(l.voiceVolume));
     }
     if (fade.current) return; // the timer's fade-out owns the other levels
-    if (l.soundVolume !== undefined) set(background, l.soundVolume);
-    if (l.frequencyVolume !== undefined) tone.setVolume(l.frequencyVolume);
+    if (l.soundVolume !== undefined) set(background, bedLevel(l.soundVolume));
+    if (l.frequencyVolume !== undefined) tone.setVolume(bedLevel(l.frequencyVolume));
   }
 
   useEffect(() => {
@@ -774,12 +778,12 @@ export function useTape({
     keeperStart();
     if (prefs.sound !== 'none') {
       background.loop = true;
-      setVolume(background, prefs.soundVolume);
+      setVolume(background, bedLevel(prefs.soundVolume));
       background.play();
     }
     if (frequency !== 'none') {
       tone.setFrequency(frequency);
-      tone.setVolume(frequencyVolume);
+      tone.setVolume(bedLevel(frequencyVolume));
       tone.play();
     }
     setEndsAt(prefs.timer ? Date.now() + prefs.timer * 60000 : null);
@@ -887,13 +891,13 @@ export function useTape({
     const fadeMs = (prefs.fadeSec ?? 20) * 1000;
     // Timed by the clock, not by counting steps, so it ends on time with the app closed too.
     const wait = later(Math.max(endsAt - Date.now() - fadeMs, 0), () => {
-      const start = levels.get(background) ?? latest.current.prefs.soundVolume;
+      const start = levels.get(background) ?? bedLevel(latest.current.prefs.soundVolume);
       const began = Date.now();
       stopVoices();
       const step = () => {
         const done = Math.min(1, (Date.now() - began) / fadeMs);
         setVolume(background, start * (1 - done));
-        tone.setVolume(frequencyVolume * (1 - done));
+        tone.setVolume(bedLevel(frequencyVolume) * (1 - done));
         if (done >= 1) {
           fade.current = null;
           // The night is over: take the controls off the lock screen too.
