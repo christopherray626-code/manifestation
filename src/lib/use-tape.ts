@@ -66,7 +66,7 @@ export const MODES: Record<TapeMode, { label: string; about: string; voiceVolume
  * Subliminal voices play this much louder than their setting (Dec 2026: Chris asked to scale them up).
  * Applied on top of every level, so the slider and saved settings didn't have to change.
  */
-export const SUBLIMINAL_BOOST = 1.5;
+export const SUBLIMINAL_BOOST = 2.25;
 /** And the background sound and frequency play this much quieter in subliminal mode (same request). */
 export const SUBLIMINAL_BED = 0.7;
 
